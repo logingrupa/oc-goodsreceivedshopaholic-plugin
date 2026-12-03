@@ -16,7 +16,9 @@ use Lovata\Shopaholic\Models\Offer;
  * part of Phase 6 / D-25-update (chain runner refactor).
  *
  * Issues EXACTLY ONE query regardless of input size:
- *   `Offer::whereIn('code', $arUnique)->get(['id', 'code', 'active'])`
+ *   `Offer::whereIn('code', $arUnique)->whereHas('product')->get(['id', 'code', 'active'])`
+ * `whereHas('product')` keeps offers whose product exists and is not
+ * soft-deleted; an orphan offer can never receive stock.
  *
  * A code carried by 2+ live offers is decided by DuplicateCodeResolver on
  * the rows of that same query: exactly one active offer is picked as
@@ -68,7 +70,7 @@ final class OfferCodeMatcher implements MatchStrategy
     private function lookupOffersByCode(array $arEans): array
     {
         $arCandidates = [];
-        $obRows = Offer::whereIn('code', $arEans)->get(['id', 'code', 'active']);
+        $obRows = Offer::whereIn('code', $arEans)->whereHas('product')->get(['id', 'code', 'active']);
 
         foreach ($obRows as $obRow) {
             $arCandidates[] = [

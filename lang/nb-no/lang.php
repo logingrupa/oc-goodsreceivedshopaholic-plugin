@@ -38,7 +38,7 @@ return [
     'exception' => [
         'invoice_number_missing'         => 'Fakturanummer kunne ikke fastslås fra HTM-innholdet eller filnavnet.',
         'duplicate_invoice'              => 'En faktura med dette nummeret er allerede anvendt. Bruk overstyringsflyten hvis ny anvendelse er ønsket.',
-        'invalid_ean'                    => 'EAN må være en streng på 13 tegn.',
+        'invalid_ean'                    => 'Varekoden må være 8 til 13 sifre.',
         'invalid_quantity'               => 'Antall må være et positivt heltall; desimalantall godtas ikke.',
         'apply_already_done'             => 'Denne fakturaen er allerede anvendt. Anvend er idempotent og nekter å kjøre to ganger.',
         'initial_reset_not_allowed'      => 'Innledende tilbakestilling er ikke tillatt på dette nettstedet (Settings.allow_initial_reset er av, eller en tidligere tilbakestilling er allerede registrert).',
@@ -51,7 +51,6 @@ return [
     'validation' => [
         'invoice_number_required'      => 'Fakturanummer er påkrevd.',
         'invoice_number_unique'        => 'En faktura med dette nummeret finnes allerede.',
-        'ean_invalid_length'           => 'EAN må være nøyaktig 13 tegn.',
         'qty_must_be_positive_integer' => 'Antall må være et positivt heltall.',
     ],
     'column' => [

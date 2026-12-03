@@ -38,7 +38,7 @@ return [
     'exception' => [
         'invoice_number_missing'         => 'Rēķina numuru nevarēja noteikt no HTM satura vai faila nosaukuma.',
         'duplicate_invoice'              => 'Rēķins ar šādu numuru jau ir piemērots. Izmantojiet pārrakstīšanas plūsmu, ja atkārtota piemērošana ir paredzēta.',
-        'invalid_ean'                    => 'EAN jābūt 13 rakstzīmju virknei.',
+        'invalid_ean'                    => 'Preces kodam jābūt no 8 līdz 13 cipariem.',
         'invalid_quantity'               => 'Daudzumam jābūt pozitīvam veselam skaitlim; decimāli daudzumi netiek pieņemti.',
         'apply_already_done'             => 'Šis rēķins jau ir piemērots. Piemērošana ir idempotenta un atsakās palaisties divreiz.',
         'initial_reset_not_allowed'      => 'Sākotnējā atiestatīšana nav atļauta šajā vietnē (Settings.allow_initial_reset ir izslēgts vai jau ir reģistrēta iepriekšēja atiestatīšana).',
@@ -51,7 +51,6 @@ return [
     'validation' => [
         'invoice_number_required'      => 'Rēķina numurs ir obligāts.',
         'invoice_number_unique'        => 'Rēķins ar šādu numuru jau eksistē.',
-        'ean_invalid_length'           => 'EAN jābūt tieši 13 rakstzīmes garam.',
         'qty_must_be_positive_integer' => 'Daudzumam jābūt pozitīvam veselam skaitlim.',
     ],
     'column' => [

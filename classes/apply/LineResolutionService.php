@@ -179,10 +179,11 @@ final class LineResolutionService
     }
 
     /**
-     * One SELECT for the whole EAN list. Live offers only (Offer's soft
-     * delete scope plus an explicit product `deleted_at` guard on the
-     * join). Active offers first, then id, so the select lists the likely
-     * pick at the top.
+     * One SELECT for the whole EAN list. Live offers only: Offer's soft
+     * delete scope, an inner join that drops offers without a product, and
+     * an explicit product `deleted_at` guard. Same set the matchers use.
+     * Active offers first, then id, so the select lists the likely pick at
+     * the top.
      *
      * @param  list<string>  $arEans
      * @return list<array{offer_id: int, code: string, offer_name: string, product_code: string, product_name: string, active: bool, quantity: int}>
@@ -190,7 +191,7 @@ final class LineResolutionService
     private function loadCandidateRows(array $arEans): array
     {
         $obRows = Offer::query()
-            ->leftJoin('lovata_shopaholic_products as gr_product', 'gr_product.id', '=', 'lovata_shopaholic_offers.product_id')
+            ->join('lovata_shopaholic_products as gr_product', 'gr_product.id', '=', 'lovata_shopaholic_offers.product_id')
             ->whereNull('gr_product.deleted_at')
             ->where(static function ($obQuery) use ($arEans): void {
                 $obQuery->whereIn('lovata_shopaholic_offers.code', $arEans)

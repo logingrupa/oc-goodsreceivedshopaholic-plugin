@@ -276,25 +276,40 @@ it('matches an EAN-8 line against an 8-digit offer code as an exact string (cata
     expect($arResult[0]->match_strategy)->toBe('offer_code');
 });
 
-it('throws InvalidEanException for a 10-digit code BEFORE any DB query (only 8, 12, 13 accepted)', function (): void {
+it('matches a 10-digit proprietary code against an offer code as an exact string', function (): void {
+    $obProduct = seedProduct('PROD-P10-CODE', 'prod-p10');
+    $obOffer = seedOffer($obProduct->id, '2801223450');
+
+    $arResult = (new EanMatcherService())->matchLines([makeParsedLine('2801223450', 'Ten-digit code', 1)]);
+
+    expect($arResult)->toHaveCount(1);
+    expect($arResult[0]->matched_offer_id)->toBe((int) $obOffer->id);
+    expect($arResult[0]->match_strategy)->toBe('offer_code');
+});
+
+it('throws InvalidEanException for codes outside 8 to 13 digits BEFORE any DB query', function (string $sCode): void {
     \DB::flushQueryLog();
     \DB::enableQueryLog();
 
     $bThrew = false;
     try {
-        (new EanMatcherService())->matchLines([makeParsedLine('4009245400', 'Ten-digit code', 1)]);
+        (new EanMatcherService())->matchLines([makeParsedLine($sCode, 'Bad shape', 1)]);
     } catch (InvalidEanException $obException) {
         $bThrew = true;
         expect(count(\DB::getQueryLog()))->toBe(0);
         expect($obException->arContext)->toMatchArray([
-            'raw' => '4009245400',
-            'expected_format' => '8, 12 or 13 digits',
+            'raw' => $sCode,
+            'expected_format' => '8 to 13 digits',
         ]);
     }
     \DB::disableQueryLog();
 
     expect($bThrew)->toBeTrue();
-});
+})->with([
+    '7 digits' => ['4009245'],
+    '14 digits' => ['47523070000971'],
+    'trailing newline' => ["40092454\n"],
+]);
 
 it('throws InvalidEanException BEFORE any DB query (T-02-06-01 / T-06-05-01 defense-in-depth)', function (): void {
     \DB::flushQueryLog();

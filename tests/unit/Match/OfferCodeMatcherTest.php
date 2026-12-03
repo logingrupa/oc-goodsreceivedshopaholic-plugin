@@ -18,7 +18,7 @@ use Lovata\Shopaholic\Models\Product;
  *   - Miss returns empty list (residue forwarded to next stage by chain runner).
  *   - Mixed input emits MatchedLine ONLY for hits, omits misses.
  *   - Query budget proof: EXACTLY 1 query for non-empty input
- *     (Offer::whereIn('code', $arUnique)->get(['id', 'code'])).
+ *     (Offer::whereIn('code', $arUnique)->whereHas('product')->get(['id', 'code', 'active'])).
  *   - Empty input short-circuits with zero queries.
  *
  * Hermetic schema rationale (mirrors EanMatcherServiceTest):
@@ -85,7 +85,7 @@ function ocm_seedProduct(string $sCode, string $sSlug): Product
     return $obProduct;
 }
 
-function ocm_seedOffer(int $iProductId, string $sCode, string $sName = 'Seeded Offer', bool $bActive = true): Offer
+function ocm_seedOffer(?int $iProductId, string $sCode, string $sName = 'Seeded Offer', bool $bActive = true): Offer
 {
     $obOffer = new Offer();
     $obOffer->product_id = $iProductId;
@@ -224,4 +224,30 @@ it('returns empty list for empty input with ZERO queries (short-circuit)', funct
 
     expect($arResult)->toBe([]);
     expect($iQueryCount)->toBe(0);
+});
+
+it('matches the live offer when an orphan offer shares its code (both inactive)', function (): void {
+    $obProduct = ocm_seedProduct('PROD-ORPH-A', 'prod-orph-a');
+    $obLive = ocm_seedOffer($obProduct->id, '833379001190', 'Live', bActive: false);
+    ocm_seedOffer(null, '833379001190', 'Orphan', bActive: false);
+
+    $arResult = (new OfferCodeMatcher())->match([ocm_makeLine('833379001190')]);
+
+    expect($arResult)->toHaveCount(1);
+    expect($arResult[0]->matched_offer_id)->toBe((int) $obLive->id);
+    expect($arResult[0]->match_strategy)->toBe('offer_code');
+});
+
+it('does not match offers whose product is soft-deleted or missing', function (): void {
+    $obDeleted = ocm_seedProduct('PROD-DEL', 'prod-del');
+    ocm_seedOffer($obDeleted->id, '4752307000097', 'Deleted product');
+    \DB::table('lovata_shopaholic_products')->where('id', $obDeleted->id)->update(['deleted_at' => now()]);
+    ocm_seedOffer(999999, '40092454', 'Dangling product');
+
+    $arResult = (new OfferCodeMatcher())->match([
+        ocm_makeLine('4752307000097', 1),
+        ocm_makeLine('40092454', 2),
+    ]);
+
+    expect($arResult)->toBe([]);
 });

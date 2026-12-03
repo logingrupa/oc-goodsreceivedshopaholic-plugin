@@ -38,7 +38,7 @@ return [
     'exception' => [
         'invoice_number_missing'         => 'Invoice number could not be resolved from the HTM body or filename.',
         'duplicate_invoice'              => 'An invoice with this number was already applied. Use the override flow if reapply is intended.',
-        'invalid_ean'                    => 'EAN must be a 13-character string.',
+        'invalid_ean'                    => 'Item code must be 8 to 13 digits.',
         'invalid_quantity'               => 'Quantity must be a positive integer; decimal quantities are not accepted.',
         'apply_already_done'             => 'This invoice has already been applied. Apply is idempotent and refuses to run twice.',
         'initial_reset_not_allowed'      => 'Initial reset is not allowed on this site (Settings.allow_initial_reset is off, or a prior reset has been recorded).',
@@ -51,7 +51,6 @@ return [
     'validation' => [
         'invoice_number_required'      => 'An invoice number is required.',
         'invoice_number_unique'        => 'An invoice with this number already exists.',
-        'ean_invalid_length'           => 'EAN must be exactly 13 characters.',
         'qty_must_be_positive_integer' => 'Quantity must be a positive integer.',
     ],
     'column' => [

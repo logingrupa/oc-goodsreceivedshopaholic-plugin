@@ -15,9 +15,9 @@ uses(ApplyTestCase::class);
  * LineResolutionService (duplicate offer codes, 2026-09-08).
  *
  * Pins:
- *   - candidatesFor() lists every live offer whose own code OR whose
- *     product's code equals the line EAN, with offer name, product name,
- *     active flag and quantity, active first, in ONE query.
+ *   - candidatesFor() lists every live offer (product exists, not soft-deleted)
+ *     whose own code OR whose product's code equals the line EAN, with offer
+ *     name, product name, active flag and quantity, active first, in ONE query.
  *   - resolve() persists a pick from the candidate set as
  *     matched_offer_id + offer_code_operator and recounts the invoice.
  *   - resolve() throws on a pick outside the candidate set and leaves the
@@ -157,4 +157,20 @@ it('throws while an ambiguous line is still open, naming the rows, and passes on
     $obService->resolve((int) $obInvoice->id, [(string) $obLine->id => (string) $obOfferA->id]);
 
     expect(InvoiceLine::ambiguousFor((int) $obInvoice->id))->toBe([]);
+});
+
+it('leaves orphan, dangling and soft-deleted-product offers out of the candidates', function (): void {
+    $obLive = seedApplyOffer((int) seedApplyProduct('PROD-L', 'lrs-live')->id, '833379001190');
+    seedApplyOffer(null, '833379001190');
+    seedApplyOffer(999999, '833379001190');
+    $obDeleted = seedApplyProduct('PROD-D', 'lrs-deleted');
+    seedApplyOffer((int) $obDeleted->id, '833379001190');
+    \DB::table('lovata_shopaholic_products')->where('id', $obDeleted->id)->update(['deleted_at' => now()]);
+
+    $obInvoice = lrs_seedInvoice('LRS-ORPH', 1);
+    $obLine = lrs_seedLine((int) $obInvoice->id, 1, '833379001190', InvoiceLine::MATCH_STRATEGY_AMBIGUOUS);
+
+    $arCandidates = (new LineResolutionService())->candidatesFor([$obLine]);
+
+    expect(array_column($arCandidates[(int) $obLine->id], 'offer_id'))->toBe([(int) $obLive->id]);
 });

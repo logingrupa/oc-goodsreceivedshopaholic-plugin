@@ -20,7 +20,7 @@ uses(\Logingrupa\GoodsReceivedShopaholic\Tests\GoodsReceivedTestCase::class);
  *   - RejectsMalformedHtmTest        — zero-rows / libxml-fatal → MalformedHtmException
  *
  * Plus two non-QA-01 invariants that round out coverage:
- *   - Invalid EAN guard (8/12/13)     — D-16 lenient: skip + record, never throw
+ *   - Invalid code guard (8 to 13)    — D-16 lenient: skip + record, never throw
  *   - Decimal qty bubble through      — QuantityNormalizer throws propagate, parser
  *                                       does not catch (T-02-05-05 mitigation proof)
  *
@@ -199,24 +199,29 @@ it('skips row with invalid EAN without throwing when other rows parse (D-16 leni
     expect($obParsed->skipped_rows[0]['row_index'])->toBe(1);
 });
 
-it('accepts EAN-8 and UPC-A rows as-is and skips a 10-digit code (catalog is mostly EAN-8, 2026-09-08)', function (): void {
+it('accepts 8 to 13 digit codes as-is and skips 7-digit, 14-digit and non-digit codes', function (): void {
     $sHtml = buildSyntheticInvoiceHtml([
         ['class' => 'R20', 'ean' => '40092454', 'qty' => '2'],
         ['class' => 'R20', 'ean' => '012345678905', 'qty' => '3'],
-        ['class' => 'R20', 'ean' => '4009245400', 'qty' => '4'],
+        ['class' => 'R20', 'ean' => '2801223450', 'qty' => '4'],
+        ['class' => 'R20', 'ean' => '4009245', 'qty' => '1'],
+        ['class' => 'R20', 'ean' => '47523070000971', 'qty' => '1'],
+        ['class' => 'R20', 'ean' => 'AB12345678', 'qty' => '1'],
     ]);
 
     $obParsed = (new HtmInvoiceParser())->parse($sHtml, 'Nr_PRO999999_no_01012026.HTM');
 
-    expect(count($obParsed->lines))->toBe(2);
+    expect(count($obParsed->lines))->toBe(3);
     expect($obParsed->lines[0]->ean)->toBe('40092454');
     expect($obParsed->lines[0]->qty)->toBe(2);
     // UPC-A keeps its 12 characters; no zero-padding to EAN-13.
     expect($obParsed->lines[1]->ean)->toBe('012345678905');
     expect($obParsed->lines[1]->qty)->toBe(3);
-    expect(count($obParsed->skipped_rows))->toBe(1);
-    expect($obParsed->skipped_rows[0]['reason'])->toBe('invalid_ean');
-    expect($obParsed->skipped_rows[0]['raw'])->toBe('4009245400');
+    // Proprietary 10-digit catalog code.
+    expect($obParsed->lines[2]->ean)->toBe('2801223450');
+    expect($obParsed->lines[2]->qty)->toBe(4);
+    expect(array_column($obParsed->skipped_rows, 'reason'))->toBe(['invalid_ean', 'invalid_ean', 'invalid_ean']);
+    expect(array_column($obParsed->skipped_rows, 'raw'))->toBe(['4009245', '47523070000971', 'AB12345678']);
 });
 
 it('throws missing-EAN-column MalformedHtmException when NO row yields a valid EAN (synthetic)', function (): void {
@@ -311,6 +316,15 @@ it('throws missing-EAN-column MalformedHtmException on real no-EAN distributor t
 it('throws InvalidQuantityException on decimal qty in a row (T-02-05-05 bubble-through)', function (): void {
     $sHtml = buildSyntheticInvoiceHtml([
         ['class' => 'R20', 'ean' => '4752307000097', 'qty' => '5,12'],
+    ]);
+
+    expect(fn () => (new HtmInvoiceParser())->parse($sHtml, 'Nr_PRO999999_no_01012026.HTM'))
+        ->toThrow(InvalidQuantityException::class);
+});
+
+it('throws InvalidQuantityException on decimal qty in a 10-digit code row', function (): void {
+    $sHtml = buildSyntheticInvoiceHtml([
+        ['class' => 'R20', 'ean' => '2801223450', 'qty' => '1,5'],
     ]);
 
     expect(fn () => (new HtmInvoiceParser())->parse($sHtml, 'Nr_PRO999999_no_01012026.HTM'))

@@ -143,7 +143,7 @@ it('keeps EN/LV key parity (no missing, no extra keys)', function (): void {
 
 it('keeps EN/NO key parity (no missing, no extra keys)', function (): void {
     $arEnKeys = arrayKeysRecursive(loadLocale('en'));
-    $arNoKeys = arrayKeysRecursive(loadLocale('no'));
+    $arNoKeys = arrayKeysRecursive(loadLocale('nb-no'));
     expect($arNoKeys)->toBe($arEnKeys);
 });
 
@@ -162,7 +162,7 @@ it('LV has no empty / null / non-string leaves', function (): void {
 });
 
 it('NO has no empty / null / non-string leaves', function (): void {
-    assertAllLeavesNonEmptyString(loadLocale('no'), 'no');
+    assertAllLeavesNonEmptyString(loadLocale('nb-no'), 'nb-no');
 });
 
 it('RU has no empty / null / non-string leaves', function (): void {
@@ -177,7 +177,7 @@ it('RU has no empty / null / non-string leaves', function (): void {
 it('LV/NO/RU translate the high-visibility sample keys (not EN copy-paste)', function (): void {
     $arEn = loadLocale('en');
     $arLv = loadLocale('lv');
-    $arNo = loadLocale('no');
+    $arNo = loadLocale('nb-no');
     $arRu = loadLocale('ru');
 
     $arSampleKeys = [
@@ -191,7 +191,7 @@ it('LV/NO/RU translate the high-visibility sample keys (not EN copy-paste)', fun
         expect(digKey($arLv, $sKey))
             ->not->toBe($sEn, "LV key $sKey is identical to EN — translation missing");
         expect(digKey($arNo, $sKey))
-            ->not->toBe($sEn, "NO key $sKey is identical to EN — translation missing");
+            ->not->toBe($sEn, "NB-NO key $sKey is identical to EN — translation missing");
         expect(digKey($arRu, $sKey))
             ->not->toBe($sEn, "RU key $sKey is identical to EN — translation missing");
     }
@@ -204,14 +204,14 @@ it('LV/NO/RU translate the high-visibility sample keys (not EN copy-paste)', fun
 it('preserves all :placeholder tokens from EN in LV/NO/RU translations', function (): void {
     $arEn = loadLocale('en');
     $arLv = loadLocale('lv');
-    $arNo = loadLocale('no');
+    $arNo = loadLocale('nb-no');
     $arRu = loadLocale('ru');
 
     $arEnPlaceholders = collectPlaceholderKeys($arEn);
     expect(count($arEnPlaceholders))->toBeGreaterThan(0, 'sanity: EN must have at least one :placeholder token');
 
     foreach ($arEnPlaceholders as [$sDotKey, $sToken]) {
-        foreach (['lv' => $arLv, 'no' => $arNo, 'ru' => $arRu] as $sLocale => $arData) {
+        foreach (['lv' => $arLv, 'nb-no' => $arNo, 'ru' => $arRu] as $sLocale => $arData) {
             $sValue = digKey($arData, $sDotKey);
             expect($sValue)->toBeString("Locale $sLocale key $sDotKey missing or non-string");
             expect(str_contains((string) $sValue, $sToken))
@@ -226,7 +226,7 @@ it('preserves all :placeholder tokens from EN in LV/NO/RU translations', functio
 /* ------------------------------------------------------------------ */
 
 it('preserves OVERRIDE / RESET typed-confirmation literals across LV/NO/RU', function (): void {
-    foreach (['lv', 'no', 'ru'] as $sLocale) {
+    foreach (['lv', 'nb-no', 'ru'] as $sLocale) {
         $arData = loadLocale($sLocale);
 
         $sOverrideHint = digKey($arData, 'override.typed_hint');

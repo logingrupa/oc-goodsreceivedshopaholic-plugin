@@ -1,7 +1,7 @@
 # Goods Received Notes — backend Settings field definitions.
 # Each switch persists per-site via October Rain's Multisite trait on the Settings model.
 # All defaults are OFF (operator must opt-in to each behavior).
-# Labels resolve via lang keys defined in lang/{en,lv,no,ru}/lang.php under `field.*`.
+# Labels resolve via lang keys defined in lang/{en,lv,nb-no,ru}/lang.php under `field.*`.
 
 fields:
     enabled:

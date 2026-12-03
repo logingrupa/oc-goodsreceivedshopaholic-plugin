@@ -116,7 +116,7 @@ All keys prefix `logingrupa.goodsreceived.`. Example day-1 layout:
    | Column | Meaning |
    |---|---|
    | Row # | Line number from `.HTM` |
-   | EAN | 13-digit |
+   | EAN | 8 to 13 digits |
    | Product | Distributor name + `(N pcs)` current stock |
    | Parsed qty | From `.HTM`. Applied unless override set. |
    | Override qty | Operator override (audit + apply path). |

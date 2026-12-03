@@ -24,7 +24,7 @@ use Lovata\Shopaholic\Models\Product;
  *     preservation; matcher operates on variation column, EAN is passthrough).
  *   - Query budget: EXACTLY 1 query for non-empty deduped variation list
  *     (D-25-update budget #3 — `Offer::whereIn('variation', $arUnique)
- *     ->select(['id', 'variation', 'product_id'])->get()`).
+ *     ->whereHas('product')->select(['id', 'variation', 'product_id'])->get()`).
  *
  * Hermetic schema rationale (mirrors OfferCodeMatcherTestCase):
  *   `protected $autoMigrate = true;` would attempt to migrate the full
@@ -94,7 +94,7 @@ function vm_seedProduct(string $sSlug, ?string $sCode = null): Product
     return $obProduct;
 }
 
-function vm_seedOfferWithVariation(int $iProductId, string $sVariation, ?string $sCode = null, string $sName = 'Seeded Offer'): Offer
+function vm_seedOfferWithVariation(?int $iProductId, string $sVariation, ?string $sCode = null, string $sName = 'Seeded Offer'): Offer
 {
     $obOffer = new Offer();
     $obOffer->product_id = $iProductId;
@@ -223,4 +223,19 @@ it('mixed input — single hit + ambiguous skip + miss; emits ONLY hit; query co
     expect($arResult[0]->matched_offer_id)->toBe((int) $obHitOffer->id);
     expect($arResult[0]->match_strategy)->toBe('variation');
     expect($iQueryCount)->toBe(1);
+});
+
+it('ignores orphan, dangling and soft-deleted-product offers carrying the variation', function (): void {
+    $obLive = vm_seedOfferWithVariation(vm_seedProduct('prod-live')->id, '1081', 'CODE-LIVE');
+    vm_seedOfferWithVariation(null, '1081', 'CODE-ORPHAN');
+    vm_seedOfferWithVariation(999999, '1081', 'CODE-DANGLING');
+    $obDeleted = vm_seedProduct('prod-deleted');
+    vm_seedOfferWithVariation($obDeleted->id, '1081', 'CODE-DELETED');
+    \DB::table('lovata_shopaholic_products')->where('id', $obDeleted->id)->update(['deleted_at' => now()]);
+
+    $arResult = (new VariationMatcher())->match([vm_makeLine('9999999999999', 'Gel Polish UV/LED, 12ml, 1081')]);
+
+    expect($arResult)->toHaveCount(1);
+    expect($arResult[0]->matched_offer_id)->toBe((int) $obLive->id);
+    expect($arResult[0]->match_strategy)->toBe('variation');
 });

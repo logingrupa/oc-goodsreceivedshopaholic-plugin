@@ -166,7 +166,7 @@ function seedApplyProduct(string $sCode, string $sSlug): Product
  * Seed a minimum-viable Offer row attached to a Product, with explicit
  * starting `quantity` (default 0) for additive-write assertions.
  */
-function seedApplyOffer(int $iProductId, string $sCode, int $iQuantity = 0, bool $bActive = true): Offer
+function seedApplyOffer(?int $iProductId, string $sCode, int $iQuantity = 0, bool $bActive = true): Offer
 {
     $obOffer = new Offer();
     $obOffer->product_id = $iProductId;

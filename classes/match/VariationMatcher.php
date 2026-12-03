@@ -19,7 +19,8 @@ use Lovata\Shopaholic\Models\Offer;
  * (column added by sibling plugin logingrupa/storeextender).
  *
  * Issues EXACTLY ONE query for any non-empty deduped variation list:
- *   `Offer::whereIn('variation', $arUnique)->select(['id','variation','product_id'])->get()`
+ *   `Offer::whereIn('variation', $arUnique)->whereHas('product')->select(['id','variation','product_id'])->get()`
+ * (live product only, same rule as OfferCodeMatcher).
  *
  * Tiger-Style deterministic ambiguity skip: variation hits ≥2 offers →
  * line is OMITTED (chain residue → 'none'); never silently best-guess.
@@ -89,6 +90,7 @@ final class VariationMatcher implements MatchStrategy
     private function lookupOffersByVariation(array $arUniqueVariations): array
     {
         $obRows = Offer::whereIn('variation', $arUniqueVariations)
+            ->whereHas('product')
             ->select(['id', 'variation', 'product_id'])
             ->get();
 
